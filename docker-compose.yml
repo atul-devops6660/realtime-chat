@@ -1,0 +1,59 @@
+version: "3.9"
+
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:4000
+      - VITE_SOCKET_URL=http://localhost:4000
+    depends_on:
+      - backend
+    networks:
+      - chat-net
+
+  backend:
+    build: ./backend
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - DATABASE_URL=postgresql://chatuser:chatpass@db:5432/chatdb
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=supersecretkey123
+    depends_on:
+      - db
+      - redis
+    networks:
+      - chat-net
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - chat-net
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: chatuser
+      POSTGRES_PASSWORD: chatpass
+      POSTGRES_DB: chatdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - chat-net
+
+volumes:
+  postgres_data:
+
+networks:
+  chat-net:
+    driver: bridge
